@@ -1,8 +1,12 @@
 name: crawl-presale-news
 
 on:
-  schedule:
-    - cron: '0 0 * * 1'  # 월요일 00:00 UTC = KST 09:00
+  # 2026-12-01 정기 실행 중단 (ax-sub 판단일 2026-11-09 판정, 대표 결정).
+  # 수정(c124a28) 후 7회 전부 success 였으나 새 적재 0건 — 창원·김해 단지는
+  # 매번 new_listings / presale_discoveries 에 이미 있어 SKIP. 기존 경로와 중복이고
+  # 08-10 이후 116행 중 confirmed 0건. 재개하려면 아래 schedule 주석을 푼다.
+  # schedule:
+  #   - cron: '0 0 * * 1'  # 월요일 00:00 UTC = KST 09:00
   workflow_dispatch:
 
 jobs:
