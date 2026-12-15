@@ -225,7 +225,17 @@ const CHECKS: Check[] = [
   // 분모 = 창원 5구 중 최근 30일 거래가 있는 단지(= 배치 대상). embeddedGt 로 tx_count_30d > 0 을 건다.
   // 45일(= maxAgeDays) 창으로 누적 커버리지를 잰다. 행이 아니라 (complex_id, area_bucket) 키로 센다(2026-10-13).
   // `si='창원시'` ↔ sgg_code 5구가 1:1 임을 실측 확인했다(1,406단지, 경계 오차 0).
-  { label: '월간 AI 해설 (창원)',  table: 'complex_price_predictions', column: 'ai_cached_at', maxAgeDays: 45,  job: 'monthly-ai-commentary.yml', columnFilter: { column: 'area_bucket', in: ['84'] }, embeddedFilter: { relation: 'complexes', column: 'sgg_code', in: ['48121', '48123', '48125', '48127', '48129'] }, embeddedGt: { column: 'tx_count_30d', gt: 0 }, coverage: { minRatio: 0.95, windowHours: 45 * 24, keyColumns: ['complex_id', 'area_bucket'], basis: '창원 대상 ~162키(= (complex_id, area_bucket), 거래 있는 단지). 배치는 키 단위로 돌고 한 키가 6~21행을 한꺼번에 갱신한다. 45일 창으로 키 단위 누적 커버리지 측정' } },
+  // ⚠⚠ 분모는 **해설 배치가 실제로 다룰 수 있는 키**여야 한다 (2026-12-15 수정).
+  // RPC `get_complex_commentary_batch_inputs` 가 `computed_at >= NOW() - INTERVAL '3 days'`
+  // 인 행만 돌려주므로, **예측이 없는 키는 해설 배치가 볼 수조차 없다.** 그런데 분모는
+  // `tx_count_30d > 0`(최근 **30일** 1건)으로 잡혀 있었고, 예측 배치는 `compute_predictions`
+  // 의 **30개월** 합계 10건(MIN_TX_COUNT, D-02)으로 스킵한다 — **두 기준이 달라 12키가
+  // 영구 미달이었다.** 그 12키는 예측 마지막 계산이 2026-06-12(9곳)·08-06(3곳)이고 전부
+  // 거래 1~3건이다. 93.3% 로 5일 연속 빨강이었고 **그 소음이 적재 고장 감시를 가렸다** —
+  // 이 파일 머리말이 막으려는 바로 그 상태다. scopeFilter 를 넣으니 166/166 = 100% 가 된다.
+  // ⚠ withinDays: 3 은 **그 RPC 의 상수와 같아야 한다.** 한쪽만 바꾸면 분모가 조용히
+  // 어긋난다 — 넓어지면 영구 미달이 돌아오고, 좁아지면 진짜 누락을 놓친다.
+  { label: '월간 AI 해설 (창원)',  table: 'complex_price_predictions', column: 'ai_cached_at', maxAgeDays: 45,  job: 'monthly-ai-commentary.yml', columnFilter: { column: 'area_bucket', in: ['84'] }, embeddedFilter: { relation: 'complexes', column: 'sgg_code', in: ['48121', '48123', '48125', '48127', '48129'] }, embeddedGt: { column: 'tx_count_30d', gt: 0 }, scopeFilter: { column: 'computed_at', withinDays: 3 }, coverage: { minRatio: 0.95, windowHours: 45 * 24, keyColumns: ['complex_id', 'area_bucket'], basis: '창원 대상 ~166키(= (complex_id, area_bucket), 거래가 있고 **3일 내 예측이 있는** 단지 = 해설 RPC 가 돌려주는 범위). 배치는 키 단위로 돌고 한 키가 6~21행을 한꺼번에 갱신한다. 45일 창으로 키 단위 누적 커버리지 측정' } },
   // 네이버 2종은 보류다(2026-08-07). 네이버가 GitHub Actions IP 를 차단해 200개 단지가
   // 전부 매물 0건으로 돌아온다. 국내 IP 에서 같은 코드를 돌리면 정상 수집되는 것을 두 번
   // 확인했다(2026-08-03 로컬, 2026-08-07 프로브 — API 경로·응답 형태 모두 그대로였고
