@@ -84,7 +84,13 @@ jobs:
 
   e2e:
     name: E2E Tests (Playwright)
-    runs-on: ubuntu-latest
+    # ⚠ ubuntu-latest 로 두지 않는다 (2026-12-15). 2026-12-01 부터 CI 가 2주째
+    # 이 잡에서만 죽고 있었다 — `ubuntu-latest` 가 26.04 로 올라갔는데
+    # Playwright ^1.49.0 은 그 OS 를 모른다:
+    #   Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64
+    # 나머지 네 잡(lint·build·unit·gate)은 26.04 에서 잘 돌아 그대로 둔다.
+    # → Playwright 를 26.04 지원 버전으로 올리면 `ubuntu-latest` 로 되돌린다.
+    runs-on: ubuntu-24.04
     needs: [build]
     steps:
       - uses: actions/checkout@v5
