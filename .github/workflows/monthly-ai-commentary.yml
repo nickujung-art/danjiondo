@@ -21,8 +21,9 @@ jobs:
     name: 단지별 AI 코멘트 생성
     runs-on: ubuntu-latest
     # 매일 돌면서 stale(25일) 항목만 처리. 대부분의 날은 stale 0건이라 즉시 종료된다.
-    # 따라잡는 날(stale 가 쌓인 1~2일차)은 TPD 한도 408건까지 처리하며 23~37분 걸린다.
-    # TPD 소진은 exit(0) + data_sources partial 로 보고한다.
+    # 따라잡는 날은 일일 한도까지 처리한다. 지금 모델(qwen/qwen3.8-27b)은 토큰보다
+    # 요청 수가 먼저 막힌다 — Groq 무료 RPD 100 (2026-12-30 로그 실측). 238건이면 사흘에 따라잡는다.
+    # 일일 한도 소진(TPD·RPD)은 exit(0) + data_sources partial 로 보고한다.
     # timeout 은 그 23~37분에 여유를 더한 값이다. 15분이면 40~66% 에서 잘리고,
     # 타임아웃으로 죽으면 잡이 cancelled 라
     # markCronStatus() 가 아예 안 불린다 → data_sources 가 옛 상태로 남는다(2026-10-01 전례).

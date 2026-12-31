@@ -156,7 +156,12 @@ async function retryGenerate(
       return await fn()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      if (msg.includes('tokens per day') || msg.includes('"type":"tokens"')) {
+      // 일일 한도는 재시도해도 안 풀린다 — 즉시 멈추고 partial 로 보고한다.
+      // 🔴 토큰(TPD)만 보던 시절, 모델이 qwen 으로 바뀌며 병목이 요청 수(RPD 100)로 옮겨갔다.
+      //    RPD 429 가 아래 재시도 분기로 빠져 남은 건마다 4회(~30s) 재시도 → 35~60분 실행 →
+      //    failed 로 기록돼 신선도 점검이 매번 빨갛게 됐다(2026-12-26~31).
+      // ⚠ `"type":"requests"` 로 판정하지 않는다 — 분당 한도(RPM)도 같은 type 이고 그건 재시도가 맞다.
+      if (msg.includes('tokens per day') || msg.includes('"type":"tokens"') || msg.includes('requests per day')) {
         throw new TpdExhaustedError(msg)
       }
       const isRetryable = msg.includes('503') || msg.includes('Service Unavailable') || msg.includes('overloaded') || msg.includes('rate_limit_exceeded') || msg.includes('Rate limit')
@@ -336,7 +341,7 @@ async function main(): Promise<void> {
       } catch (err) {
         if (err instanceof TpdExhaustedError) {
           tpdExhausted = true
-          console.error(`\n[TPD] 일일 토큰 한도 소진 — 즉시 중단`)
+          console.error(`\n[TPD] 일일 한도(토큰 또는 요청 수) 소진 — 즉시 중단`)
           return
         }
         console.error(`[FAIL] ${row.complex_name}:`, err instanceof Error ? err.message : String(err))
